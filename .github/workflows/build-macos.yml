@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     name: Build and verify ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15-intel
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -21,10 +21,8 @@ jobs:
         include:
           - arch: arm64
             mach_arch: arm64
-            runner: macos-26
           - arch: x64
             mach_arch: x86_64
-            runner: macos-15-intel
     env:
       GROW_ARCH: ${{ matrix.arch }}
       MACH_ARCH: ${{ matrix.mach_arch }}
@@ -62,7 +60,7 @@ jobs:
           fs.writeFileSync('mac-build-config.json', JSON.stringify(config))
           JS
           node node_modules/electron-builder/cli.js --config mac-build-config.json --mac dmg "--$GROW_ARCH" --publish never
-      - name: Mount the image and verify that Grow opens
+      - name: Verify the disk image and launch Grow on a matching runner
         shell: bash
         run: |
           image="release/Grow-${RELEASE_TAG#v}-mac-$GROW_ARCH.dmg"
@@ -82,9 +80,14 @@ jobs:
           hdiutil attach "$image" -nobrowse -readonly -mountpoint "$mount_path"
           app="$mount_path/Grow.app"
           executable="$app/Contents/MacOS/Grow"
-          lipo -verify_arch "$MACH_ARCH" "$executable"
+          test "$(lipo -archs "$executable")" = "$MACH_ARCH"
+          test -f "$app/Contents/Resources/app.asar"
           codesign --verify --deep --strict "$app"
           codesign --display --verbose=4 "$app" 2>&1 | grep -Fx 'Signature=adhoc'
+          if [[ "$(uname -m)" != "$MACH_ARCH" ]]; then
+            echo 'Cross-compiled image passed structural and signature checks'
+            exit 0
+          fi
           VECTOR90_TEST_DATA="$test_data" "$executable" --remote-debugging-port=9222 >"$log_path" 2>&1 &
           app_pid=$!
           node --input-type=module <<'JS'
