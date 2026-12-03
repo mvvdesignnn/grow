@@ -8,7 +8,7 @@ permissions:
 
 concurrency:
   group: grow-macos-v0.2.0
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -21,7 +21,7 @@ jobs:
         include:
           - arch: arm64
             mach_arch: arm64
-            runner: macos-15
+            runner: macos-26
           - arch: x64
             mach_arch: x86_64
             runner: macos-15-intel
@@ -52,7 +52,7 @@ jobs:
             ...pkg.build,
             mac: {
               target: 'dmg',
-              icon: 'assets/icon.png',
+              icon: 'pwa/icons/icon-512.png',
               artifactName: 'Grow-${version}-mac-${arch}.${ext}',
               identity: '-',
               hardenedRuntime: false,
