@@ -1,0 +1,133 @@
+name: Build Grow for macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grow-macos-v0.2.0
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            mach_arch: arm64
+            runner: macos-15
+          - arch: x64
+            mach_arch: x86_64
+            runner: macos-15-intel
+    env:
+      GROW_ARCH: ${{ matrix.arch }}
+      MACH_ARCH: ${{ matrix.mach_arch }}
+      RELEASE_TAG: v0.2.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/v0.2.0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install dependencies and build Grow
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Package the Mac disk image
+        run: |
+          node --input-type=commonjs <<'JS'
+          const fs = require('node:fs')
+          const pkg = require('./package.json')
+          if (`v${pkg.version}` !== process.env.RELEASE_TAG) throw new Error('Release version mismatch')
+          const config = {
+            ...pkg.build,
+            mac: {
+              target: 'dmg',
+              icon: 'assets/icon.png',
+              artifactName: 'Grow-${version}-mac-${arch}.${ext}',
+              identity: '-',
+              hardenedRuntime: false,
+              notarize: false,
+            },
+          }
+          fs.writeFileSync('mac-build-config.json', JSON.stringify(config))
+          JS
+          node node_modules/electron-builder/cli.js --config mac-build-config.json --mac dmg "--$GROW_ARCH" --publish never
+      - name: Mount the image and verify that Grow opens
+        shell: bash
+        run: |
+          image="release/Grow-${RELEASE_TAG#v}-mac-$GROW_ARCH.dmg"
+          mount_path="$(mktemp -d)"
+          test_data="$(mktemp -d)"
+          log_path="$RUNNER_TEMP/grow-launch.log"
+          app_pid=''
+          cleanup() {
+            if [[ -n "$app_pid" ]]; then
+              kill "$app_pid" 2>/dev/null || true
+              wait "$app_pid" 2>/dev/null || true
+            fi
+            hdiutil detach "$mount_path" >/dev/null 2>&1 || true
+            if [[ -s "$log_path" ]]; then cat "$log_path"; fi
+          }
+          trap cleanup EXIT
+          hdiutil attach "$image" -nobrowse -readonly -mountpoint "$mount_path"
+          app="$mount_path/Grow.app"
+          executable="$app/Contents/MacOS/Grow"
+          lipo -verify_arch "$MACH_ARCH" "$executable"
+          codesign --verify --deep --strict "$app"
+          codesign --display --verbose=4 "$app" 2>&1 | grep -Fx 'Signature=adhoc'
+          VECTOR90_TEST_DATA="$test_data" "$executable" --remote-debugging-port=9222 >"$log_path" 2>&1 &
+          app_pid=$!
+          node --input-type=module <<'JS'
+          import { setTimeout as delay } from 'node:timers/promises'
+
+          const endpoint = 'http://127.0.0.1:9222/json/list'
+          for (let attempt = 0; attempt < 30; attempt++) {
+            const response = await fetch(endpoint, { signal: AbortSignal.timeout(1000) }).catch(() => null)
+            if (response?.ok) {
+              const pages = await response.json()
+              if (pages.some(page => page.type === 'page' && page.title === 'Grow' && page.url.includes('/dist/index.html'))) {
+                console.log('Grow opened its packaged window')
+                process.exit(0)
+              }
+            }
+            await delay(500)
+          }
+          throw new Error('Grow did not open its packaged window')
+          JS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: grow-mac-${{ matrix.arch }}
+          path: release/Grow-0.2.0-mac-${{ matrix.arch }}.dmg
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Attach Mac disk images to the existing release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: grow-mac-*
+          path: installers
+          merge-multiple: true
+      - name: Upload both disk images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v0.2.0 --repo "$GITHUB_REPOSITORY" \
+            installers/Grow-0.2.0-mac-arm64.dmg \
+            installers/Grow-0.2.0-mac-x64.dmg
