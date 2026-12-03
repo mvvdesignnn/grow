@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-pwa/
+release/
+*.local
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+[Gg]row-backup*.json
+workspace.json
