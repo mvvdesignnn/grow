@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from '
 import { flushSync } from 'react-dom'
 import {
   ArrowUpRight, BarChart3, BookOpen, CalendarDays, CircleAlert, CircleDot,
-  Download, Dumbbell, Grid2X2, House, Image, Menu, Moon, Settings2, Sun, Target, Upload, Utensils,
+  Download, Dumbbell, Grid2X2, House, Image, Menu, Moon, Settings2, Sun, Target, Upload, Utensils, Wallet,
 } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -12,12 +12,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { uiText } from '@/lib/typography'
 import { DateControl, Modal, Panel, ScreenTitle, SuccessStatus, type EditDialog, type OpenDialog } from './common'
 import { cycleDay, dayKey, demoState, moduleKeys, type ModuleKey, type State, type Theme, type Update } from './model'
 import { exportWorkspace, parseWorkspace, saveWorkspace } from './storage'
 import { editCycle, Today, type Page, type PageProps } from './today'
 import { Trackers } from './trackers'
 import { Food, Training } from './logs'
+import { Money } from './money-page'
 import { Board, Goals, Journal } from './projects'
 import { Insights, Reviews } from './reports'
 
@@ -28,6 +30,7 @@ const nav = {
   trackers: { label: 'Трекеры', icon: Grid2X2 },
   training: { label: 'Тренировки', icon: Dumbbell },
   food: { label: 'Питание', icon: Utensils },
+  money: { label: 'Деньги', icon: Wallet },
   goals: { label: 'Цели', icon: Target },
   journal: { label: 'Дневник', icon: BookOpen },
   board: { label: 'Доска', icon: Image },
@@ -37,10 +40,10 @@ const nav = {
 }
 const groups = [
   { title: 'План', pages: ['today', 'goals', 'journal', 'board'] },
-  { title: 'Отслеживание', pages: ['trackers', 'training', 'food'] },
+  { title: 'Отслеживание', pages: ['trackers', 'training', 'food', 'money'] },
   { title: 'Прогресс', pages: ['reviews', 'insights'] },
 ] as const
-const pages = { trackers: Trackers, training: Training, food: Food, goals: Goals, journal: Journal, board: Board, reviews: Reviews, insights: Insights }
+const pages = { trackers: Trackers, training: Training, food: Food, money: Money, goals: Goals, journal: Journal, board: Board, reviews: Reviews, insights: Insights }
 
 function useToday() {
   const [today, setToday] = useState(dayKey)
@@ -169,10 +172,10 @@ export function App({ initial }: { initial: { state: State; error: boolean } }) 
   const themeName = real.theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'
   function navButton(key: Page) {
     const { icon: Icon, label } = nav[key]
-    return <button type="button" className="nav-item" key={key} aria-current={page === key ? 'page' : undefined} onClick={() => go(key)}><Icon /><span>{label}</span></button>
+    return <button type="button" className="nav-item" key={key} aria-current={page === key ? 'page' : undefined} onClick={() => go(key)}><Icon /><span>{uiText(label)}</span></button>
   }
   return <div className="app-shell">
-    <a className="skip-link" href="#workspace-main">К содержимому</a>
+    <a className="skip-link" href="#workspace-main">{uiText('К содержимому')}</a>
     <aside className={`sidebar ${menu ? 'menu-open' : ''}`} aria-label="Боковая панель">
       <button type="button" className="wordmark" aria-label="Grow, сегодня" onClick={() => go('today')}><span className="mark"><ArrowUpRight /></span><span>Grow</span></button>
       <nav aria-label="Разделы приложения" className="nav-groups" data-lenis-prevent>
@@ -183,7 +186,7 @@ export function App({ initial }: { initial: { state: State; error: boolean } }) 
       </nav>
       <div className="sidebar-bottom">
         {navButton('settings')}
-        <div className="local-status"><CircleDot /> <span>{demo ? 'Демонстрация' : 'На этом устройстве'}</span></div>
+        <div className="local-status"><CircleDot /> <span>{uiText(demo ? 'Демонстрация' : 'На этом устройстве')}</span></div>
       </div>
     </aside>
     <button className="menu-backdrop" type="button" aria-label="Закрыть меню" aria-hidden={!menu} tabIndex={menu ? 0 : -1} data-open={menu || undefined} onClick={() => setMenu(false)} />
@@ -198,11 +201,11 @@ export function App({ initial }: { initial: { state: State; error: boolean } }) 
         </div>
       </header>
       <main className="workspace-main" id="workspace-main" tabIndex={-1} ref={view}>
-        {storageError && <Alert variant="destructive" className="storage-alert"><CircleAlert /><AlertTitle>{storageError === 'read' ? 'Не удалось прочитать локальный файл' : 'Изменения пока не записаны'}</AlertTitle>
-          <AlertDescription>{storageError === 'read' ? 'Исходный файл сохранён. Данные можно восстановить из резервной копии в настройках' : 'Можно скачать резервную копию из настроек или повторить сохранение'}
+        {storageError && <Alert variant="destructive" className="storage-alert"><CircleAlert /><AlertTitle>{uiText(storageError === 'read' ? 'Не удалось прочитать локальный файл' : 'Изменения пока не записаны')}</AlertTitle>
+          <AlertDescription>{uiText(storageError === 'read' ? 'Исходный файл сохранён. Данные можно восстановить из резервной копии в настройках' : 'Можно скачать резервную копию из настроек или повторить сохранение')}
             {storageError === 'write' && <Button variant="outline" size="sm" onClick={() => commit(realRef.current, corrupted.current)}>Повторить</Button>}</AlertDescription>
         </Alert>}
-        {demo && <div className="demo-strip"><Badge variant="secondary">Пример</Badge><span>Можно попробовать функции на демонстрационных данных</span><button type="button" className="text-action" onClick={leavePreview}>К моим данным <ArrowUpRight /></button></div>}
+        {demo && <div className="demo-strip"><Badge variant="secondary">Пример</Badge><span>{uiText('Можно попробовать функции на демонстрационных данных')}</span><button type="button" className="text-action" onClick={leavePreview}>{uiText('К моим данным')} <ArrowUpRight /></button></div>}
         {page === 'today' && <Today {...props} selected={selected} go={go} reduced={reduced} />}
         {Content && <Content {...props} />}
         {page === 'settings' && <Preferences {...props} demo={!!demo} setTheme={setTheme} preview={preview} leavePreview={leavePreview} restore={(next) => { commit(next, true); setDemo(null); setDate(null); go('today') }} />}
@@ -251,7 +254,7 @@ function Preferences({ state, update, open, today, demo, setTheme, preview, leav
         </Tabs>
       </Panel>
       <Panel title="90-дневный цикл" description={state.cycleTitle || 'Выбери цель и дату начала'}>
-        <p className="settings-cycle">{state.start ? `День ${cycleDay(state, today)} из 90` : 'Цикл ещё не начат'}</p>
+        <p className="settings-cycle">{uiText(state.start ? `День ${cycleDay(state, today)} из 90` : 'Цикл ещё не начат')}</p>
         <div className="panel-actions"><Button variant="outline" onClick={() => editCycle(state, update, open, today)}>{state.start ? 'Изменить цикл' : 'Начать цикл'}</Button>
           {state.start && <Button variant="ghost" onClick={() => editCycle(state, update, open, today, true)}>Новый цикл</Button>}</div>
       </Panel>
@@ -259,20 +262,20 @@ function Preferences({ state, update, open, today, demo, setTheme, preview, leav
     <Panel title="Разделы" description="Скрытые разделы можно вернуть в меню в любой момент">
       <div className="settings-modules">{moduleKeys.map((key) => {
         const { label, icon: Icon } = nav[key]
-        return <div className="setting-item" key={key}><Icon /><label htmlFor={`view-${key}`}>{label}</label>
+        return <div className="setting-item" key={key}><Icon /><label htmlFor={`view-${key}`}>{uiText(label)}</label>
           <Switch id={`view-${key}`} checked={!state.hidden.includes(key)} onCheckedChange={(enabled) => update((value) => ({ ...value, hidden: enabled ? value.hidden.filter((item) => item !== key) : [...value.hidden, key as ModuleKey] }))} /></div>
       })}</div>
     </Panel>
     <Panel title="Локальные данные" description="Резервная копия сохраняется в файл JSON">
       <div className="panel-actions">
         <Button variant="outline" disabled={demo || exporting} onClick={exportData}><Download data-icon="inline-start" />Сохранить копию</Button>
-        <Button variant="outline" disabled={demo} onClick={() => fileInput.current?.click()}><Upload data-icon="inline-start" />Восстановить из файла</Button>
-        <Button variant="ghost" onClick={demo ? leavePreview : preview}>{demo ? 'Вернуться к моим данным' : 'Открыть пример'}</Button>
+        <Button variant="outline" disabled={demo} onClick={() => fileInput.current?.click()}><Upload data-icon="inline-start" />{uiText('Восстановить из файла')}</Button>
+        <Button variant="ghost" onClick={demo ? leavePreview : preview}>{uiText(demo ? 'Вернуться к моим данным' : 'Открыть пример')}</Button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={importData} />
       </div>
-      {importError && <p className="error-text" role="alert">{importError}</p>}
+      {importError && <p className="error-text" role="alert">{uiText(importError)}</p>}
       {backupStatus && (backupStatus.startsWith('Не')
-        ? <p className="error-text" role="status">{backupStatus}</p>
+        ? <p className="error-text" role="status">{uiText(backupStatus)}</p>
         : <SuccessStatus>{backupStatus}</SuccessStatus>)}
       {import.meta.env.MODE === 'pwa' && <OfflineReadiness />}
     </Panel>
@@ -289,7 +292,7 @@ function OfflineReadiness() {
     sync()
     return () => serviceWorker.removeEventListener('controllerchange', sync)
   }, [])
-  return <p className="offline-status" role="status">{ready
+  return <p className="offline-status" role="status">{uiText(ready
     ? 'Grow готов к работе без интернета'
-    : 'Для первого запуска офлайн дай Grow загрузиться с интернетом'}</p>
+    : 'Для первого запуска офлайн дай Grow загрузиться с интернетом')}</p>
 }

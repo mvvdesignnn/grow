@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Dumbbell, Pencil, Plus, Repeat2, Trash2, Trophy, Utensils } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { uiText } from '@/lib/typography'
 import { confirmRemoval, DateControl, EmptyState, Form, Panel, readNumber, readText, ScreenTitle, SelectField, TextField } from './common'
 import { dateLabel, newId, numberLabel, replaceById, type Exercise, type Meal, type Workout } from './model'
 import type { PageProps } from './today'
@@ -52,14 +53,14 @@ export function Training({ state, update, open, today }: PageProps) {
     <ScreenTitle title="Тренировки" description="Журнал нагрузки"><Button onClick={() => edit()}><Plus data-icon="inline-start" />Тренировка</Button></ScreenTitle>
     {!log.length ? <EmptyState title="Запиши первую тренировку" description="Добавь упражнения, подходы, повторы и рабочий вес" action="Новая тренировка" onAction={() => edit()} /> :
       <div className="today-grid">
-        <div className="entry-list">{log.map((workout, index) => <Panel key={workout.id} title={<><Dumbbell />{workout.title}</>} description={dateLabel(workout.date)}
+        <div className="entry-list">{log.map((workout, index) => <Panel key={workout.id} title={<><Dumbbell />{uiText(workout.title)}</>} description={dateLabel(workout.date)}
           action={<div className="slider-arrows"><Button variant="ghost" size="icon" aria-label="Изменить тренировку" onClick={() => edit(workout)}><Pencil /></Button><Button variant="ghost" size="icon" aria-label="Удалить тренировку" onClick={() => confirmRemoval(open, 'Удалить тренировку?', () => update((value) => ({ ...value, workouts: value.workouts.filter((item) => item.id !== workout.id) })))}><Trash2 /></Button></div>}>
-          <ul className="plain-list record-list">{workout.exercises.map((exercise, exerciseIndex) => <li key={exerciseIndex}><span>{exercise.name}</span><strong>{exercise.sets} × {exercise.reps}{exercise.weight > 0 && ` · ${numberLabel(exercise.weight)} кг`}</strong></li>)}</ul>
-          {workout.notes && <p className="entry-notes">{workout.notes}</p>}
+          <ul className="plain-list record-list">{workout.exercises.map((exercise, exerciseIndex) => <li key={exerciseIndex}><span>{uiText(exercise.name)}</span><strong>{exercise.sets} × {exercise.reps}{exercise.weight > 0 && uiText(` · ${numberLabel(exercise.weight)} кг`)}</strong></li>)}</ul>
+          {workout.notes && <p className="entry-notes">{uiText(workout.notes)}</p>}
           {index === 0 && <Button variant="outline" onClick={() => edit(workout, true)}><Repeat2 data-icon="inline-start" />Повторить тренировку</Button>}
         </Panel>)}</div>
         <Panel title={<><Trophy />Рекорды</>} description="Максимальный рабочий вес" className="align-start">
-          <ul className="plain-list record-list">{Array.from(records.values()).map((item) => <li key={item.name.toLocaleLowerCase('ru')}><span>{item.name}</span><strong>{numberLabel(item.weight)} кг</strong></li>)}</ul>
+          <ul className="plain-list record-list">{Array.from(records.values()).map((item) => <li key={item.name.toLocaleLowerCase('ru')}><span>{uiText(item.name)}</span><strong>{uiText(`${numberLabel(item.weight)} кг`)}</strong></li>)}</ul>
           {!records.size && <EmptyState compact title="Пока нет рекордов" />}
         </Panel>
       </div>}
@@ -91,7 +92,7 @@ export function Food({ state, update, open, today }: PageProps) {
     })}</div>
     <Panel title={<><Utensils />Приёмы пищи</>}>
       {log.length ? <div className="entry-list">{log.map((item) => <div key={item.id} className="list-row">
-        <div><Badge variant="secondary">{item.kind}</Badge><h3>{item.title}</h3>{item.calories !== null && <small>{numberLabel(item.calories)} ккал</small>}</div>
+        <div><Badge variant="secondary">{item.kind}</Badge><h3>{uiText(item.title)}</h3>{item.calories !== null && <small>{uiText(`${numberLabel(item.calories)} ккал`)}</small>}</div>
         <div className="slider-arrows"><Button variant="ghost" size="icon" aria-label="Изменить запись" onClick={() => edit(item)}><Pencil /></Button>
           <Button variant="ghost" size="icon" aria-label="Удалить запись о питании" onClick={() => confirmRemoval(open, 'Удалить запись?', () => update((value) => ({ ...value, meals: value.meals.filter((entry) => entry.id !== item.id) })))}><Trash2 /></Button></div>
       </div>)}</div> : <EmptyState compact title="За этот день записей нет" action="Добавить приём пищи" onAction={() => edit()} />}

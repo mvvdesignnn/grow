@@ -2,6 +2,7 @@ import { Bookmark, Check, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { uiText } from '@/lib/typography'
 import { confirmRemoval, EmptyState, Form, Panel, readText, ScreenTitle, SelectField, TextField } from './common'
 import { dateLabel, newId, replaceById, type BoardCard, type Entry, type Goal } from './model'
 import type { PageProps } from './today'
@@ -34,10 +35,10 @@ export function Goals({ state, update, open }: PageProps) {
         const progress = goal.done ? 100 : goal.steps.length ? Math.round(done / goal.steps.length * 100) : 0
         return <Panel key={goal.id} title={goal.title} description={goal.due ? `До ${dateLabel(goal.due)}` : undefined}
           action={<div className="slider-arrows"><Button variant="ghost" size="icon" aria-label="Изменить цель" onClick={() => edit(goal)}><Pencil /></Button><Button variant="ghost" size="icon" aria-label="Удалить цель" onClick={() => confirmRemoval(open, 'Удалить цель и её шаги?', () => update((value) => ({ ...value, goals: value.goals.filter((item) => item.id !== goal.id) })))}><Trash2 /></Button></div>}>
-          {goal.detail && <p className="entry-notes">{goal.detail}</p>}
+          {goal.detail && <p className="entry-notes">{uiText(goal.detail)}</p>}
           <div className="goal-progress"><div role="progressbar" aria-label="Прогресс цели" aria-valuenow={progress}><i style={{ transform: `scaleX(${progress / 100})` }} /></div><strong>{progress}%</strong></div>
           <ul className="plain-list task-list">{goal.steps.map((step) => <li key={step.id}>
-            <button type="button" aria-pressed={step.done} className="habit-preview-row" onClick={() => save({ ...goal, steps: replaceById(goal.steps, { ...step, done: !step.done }) })}><span className={`habit-check ${step.done ? 'full' : ''}`}><Check /></span><span>{step.title}</span></button>
+            <button type="button" aria-pressed={step.done} className="habit-preview-row" onClick={() => save({ ...goal, steps: replaceById(goal.steps, { ...step, done: !step.done }) })}><span className={`habit-check ${step.done ? 'full' : ''}`}><Check /></span><span>{uiText(step.title)}</span></button>
             <Button variant="ghost" size="icon" aria-label={`Изменить шаг: ${step.title}`} onClick={() => editStep(goal, step)}><Pencil /></Button>
           </li>)}</ul>
           <div className="panel-actions"><Button variant="outline" onClick={() => editStep(goal)}><Plus data-icon="inline-start" />Шаг</Button><Button variant={goal.done ? 'secondary' : 'ghost'} aria-pressed={goal.done} onClick={() => save({ ...goal, done: !goal.done })}>{goal.done ? 'Цель выполнена' : 'Завершить цель'}</Button></div>
@@ -59,9 +60,9 @@ export function Journal({ state, update, open, today }: PageProps) {
   return <>
     <ScreenTitle title="Дневник" description="Личные заметки"><Button onClick={() => edit()}><Plus data-icon="inline-start" />Запись</Button></ScreenTitle>
     {!state.journal.length ? <EmptyState title="Здесь будут твои записи" description="Запиши мысль, наблюдение или итог дня" action="Новая запись" onAction={() => edit()} /> :
-      <div className="entry-list">{[...state.journal].sort((a, b) => b.date.localeCompare(a.date)).map((entry) => <Panel key={entry.id} title={<><Bookmark />{entry.title}</>} description={dateLabel(entry.date)}
+      <div className="entry-list">{[...state.journal].sort((a, b) => b.date.localeCompare(a.date)).map((entry) => <Panel key={entry.id} title={<><Bookmark />{uiText(entry.title)}</>} description={dateLabel(entry.date)}
         action={<div className="slider-arrows"><Button variant="ghost" size="icon" aria-label="Изменить заметку" onClick={() => edit(entry)}><Pencil /></Button><Button variant="ghost" size="icon" aria-label="Удалить заметку" onClick={() => confirmRemoval(open, 'Удалить заметку?', () => update((value) => ({ ...value, journal: value.journal.filter((item) => item.id !== entry.id) })))}><Trash2 /></Button></div>}>
-        <p className="entry-notes">{entry.text}</p>
+        <p className="entry-notes">{uiText(entry.text)}</p>
       </Panel>)}</div>}
   </>
 }
@@ -109,14 +110,14 @@ export function Board({ state, update, open }: PageProps) {
   return <>
     <ScreenTitle title="Доска" description="Образы и ориентиры"><Button onClick={() => edit()}><Plus data-icon="inline-start" />Карточка</Button></ScreenTitle>
     {!state.board.length ? <EmptyState title="Собери доску ориентиров" description="Добавляй изображения и фразы, к которым хочется возвращаться" action="Добавить карточку" onAction={() => edit()} /> :
-      <div className="board-grid">{state.board.map((item) => <Card className={`panel board-card tone-${item.tone}`} key={item.id}
-        data-color={item.tone === 'neutral' || item.tone === 'ink' ? undefined : item.tone}>
+      <div className="board-grid">{state.board.map((item) => <Card className="panel board-card" key={item.id}
+        data-color={item.tone === 'neutral' ? undefined : item.tone}>
         {item.image && <img src={item.image} alt="" className="board-image" />}
         <div className="board-copy">
-          <CardHeader><div><Badge variant="outline"><ImagePlus data-icon="inline-start" />Ориентир</Badge><CardTitle>{item.title}</CardTitle></div><div className="slider-arrows">
+          <CardHeader><div><Badge variant="outline"><ImagePlus data-icon="inline-start" />Ориентир</Badge><CardTitle>{uiText(item.title)}</CardTitle></div><div className="slider-arrows">
             <Button variant="ghost" size="icon" aria-label="Изменить карточку" onClick={() => edit(item)}><Pencil /></Button><Button variant="ghost" size="icon" aria-label="Удалить карточку" onClick={() => confirmRemoval(open, 'Удалить карточку?', () => update((value) => ({ ...value, board: value.board.filter((entry) => entry.id !== item.id) })))}><Trash2 /></Button>
           </div></CardHeader>
-          {item.text && <CardContent><p className="entry-notes">{item.text}</p></CardContent>}
+          {item.text && <CardContent><p className="entry-notes">{uiText(item.text)}</p></CardContent>}
         </div>
       </Card>)}</div>}
   </>
