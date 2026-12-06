@@ -8,11 +8,12 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
+import { uiText } from '@/lib/typography'
 import { EmptyState, Form, Panel, readNumber, readText, ScreenTitle, TextField, type OpenDialog } from './common'
 import { average, capitalize, cycleDay, dateLabel, day, daysFrom, difference, fmt, habitStats, numberLabel, setDay, setHabitStatus, shift, weekStart, type Day, type State, type Status, type Update } from './model'
 
 export const phases = ['Основа', 'Набор темпа', 'Закрепление']
-export type Page = 'today' | 'settings' | 'trackers' | 'training' | 'food' | 'goals' | 'journal' | 'board' | 'reviews' | 'insights'
+export type Page = 'today' | 'settings' | 'trackers' | 'training' | 'food' | 'money' | 'goals' | 'journal' | 'board' | 'reviews' | 'insights'
 export type PageProps = { state: State; update: Update; open: OpenDialog; today: string }
 
 export function editCycle(state: State, update: Update, open: OpenDialog, today: string, renew = false) {
@@ -75,7 +76,7 @@ export function Today({ state, update, open, today, selected, go, reduced }: Pag
     <section className="cycle-hero" data-color="blue" aria-label="Прогресс цикла">
       <div className="hero-top"><span><Aperture />Мой цикл</span><button type="button" onClick={() => editCycle(state, update, open, today)} aria-label="Настроить цикл"><ArrowUpRight /></button></div>
       <div className="hero-mid">
-        <div><p>{completed ? 'Цикл завершён' : count ? phases[phase] : 'Цикл ещё не начат'}</p><h2>{state.cycleTitle || '90 дней для роста'}</h2></div>
+        <div><p>{uiText(completed ? 'Цикл завершён' : count ? phases[phase] : 'Цикл ещё не начат')}</p><h2>{uiText(state.cycleTitle || '90 дней для роста')}</h2></div>
         <div className="hero-count"><strong>{String(count).padStart(2, '0')}</strong><span> / 90</span></div>
       </div>
       <div className="hero-bottom">
@@ -91,11 +92,11 @@ export function Today({ state, update, open, today, selected, go, reduced }: Pag
       <Panel title={<><Target />Главное дело</>} action={current.main && <Button variant="ghost" size="icon" aria-label="Изменить главное дело" onClick={callEditTask}><Pencil /></Button>} className="main-task">
         {current.main ? <button className="main-action" type="button" aria-pressed={!!current.done} onClick={markTask}>
           <span className="main-check"><Circle className="task-circle" /><Check className="task-tick" /></span>
-          <span><strong>{current.easy && current.minimum ? current.minimum : current.main}</strong><small>{current.done === 'minimum' ? 'Минимум выполнен' : current.done === 'full' ? 'Выполнено' : current.easy && current.minimum ? 'Минимум на сегодня' : 'Приоритет дня'}</small></span>
+          <span><strong>{uiText(current.easy && current.minimum ? current.minimum : current.main)}</strong><small>{uiText(current.done === 'minimum' ? 'Минимум выполнен' : current.done === 'full' ? 'Выполнено' : current.easy && current.minimum ? 'Минимум на сегодня' : 'Приоритет дня')}</small></span>
         </button> : <div className="main-action task-empty">
-          <span className="main-check"><Circle /></span><span><strong>Что важнее всего сегодня?</strong><small>Выбери одно дело, которое продвинет тебя к цели</small></span>
+          <span className="main-check"><Circle /></span><span><strong>Что важнее всего сегодня?</strong><small>{uiText('Выбери одно дело, которое продвинет тебя к цели')}</small></span>
         </div>}
-        <div className="easy-row"><span className="easy-icon"><Zap /></span><div><label htmlFor="easy-mode">Режим минимума</label><small>{current.easy ? 'Для привычек и дела с минимумом' : 'На день, когда сил меньше обычного'}</small></div>
+        <div className="easy-row"><span className="easy-icon"><Zap /></span><div><label htmlFor="easy-mode">Режим минимума</label><small>{uiText(current.easy ? 'Для привычек и дела с минимумом' : 'На день, когда сил меньше обычного')}</small></div>
           <Switch id="easy-mode" checked={current.easy} onCheckedChange={(easy) => update((value) => setDay(value, selected, (item) => ({ ...item, easy })))} />
         </div>
       </Panel>
@@ -105,19 +106,19 @@ export function Today({ state, update, open, today, selected, go, reduced }: Pag
           const status = current.habits[habit.id]
           const mark: Status = current.easy && habit.minimum ? 'minimum' : 'full'
           return <button type="button" key={habit.id} className="habit-preview-row" aria-pressed={!!status} onClick={() => update((value) => setDay(value, selected, (item) => setHabitStatus(item, habit.id, status ? null : mark)))}>
-            <span className={`habit-check ${status ?? ''}`}><Check /></span><span>{current.easy && habit.minimum ? habit.minimum : habit.title}</span>
+            <span className={`habit-check ${status ?? ''}`}><Check /></span><span>{uiText(current.easy && habit.minimum ? habit.minimum : habit.title)}</span>
             {status === 'minimum' && <small>Минимум</small>}
           </button>
         })}</div> : <EmptyState title="Добавь первую привычку" description="Для сложных дней можно задать свой минимум" compact />}
-        <button className="text-action" type="button" onClick={() => go('trackers')}>{habits.length ? 'Открыть трекеры' : 'Перейти к привычкам'} <ChevronRight /></button>
+        <button className="text-action" type="button" onClick={() => go('trackers')}>{uiText(habits.length ? 'Открыть трекеры' : 'Перейти к привычкам')} <ChevronRight /></button>
       </Panel>
 
       <Panel title={<><Flag />Фокус недели</>} className="focus-panel" action={<Button variant="ghost" size="icon" aria-label="Изменить фокус недели" onClick={editFocus}><Pencil /></Button>}>
-        <p>{focus || 'На чём хочешь сосредоточиться?'}</p><small>{dateLabel(focusKey)} — {dateLabel(shift(focusKey, 6))}</small>
+        <p>{uiText(focus || 'На чём хочешь сосредоточиться?')}</p><small>{uiText(`${dateLabel(focusKey)} — ${dateLabel(shift(focusKey, 6))}`)}</small>
         {!focus && <button className="text-action" type="button" onClick={editFocus}>Задать фокус <ArrowDownRight /></button>}
       </Panel>
 
-      <Panel title={<><Moon />Сон и вес</>} className="measures-panel" action={<Button variant="ghost" size="icon" aria-label="Записать сон и вес" onClick={() => editMeasures(open, update, selected, current)}><Plus /></Button>}>
+      <Panel title={<><Moon />{uiText('Сон и вес')}</>} className="measures-panel" action={<Button variant="ghost" size="icon" aria-label="Записать сон и вес" onClick={() => editMeasures(open, update, selected, current)}><Plus /></Button>}>
         <div className="measure-pair"><div><strong>{current.sleep === null ? '—' : numberLabel(current.sleep)}</strong><small>Часов сна</small></div><div><strong>{current.weight === null ? '—' : numberLabel(current.weight)}</strong><small>Вес, кг</small></div></div>
       </Panel>
     </div>
@@ -142,7 +143,7 @@ function Snapshot({ state, selected, go, reduced }: { state: State; selected: st
   ]
   useEffect(() => { if (slider.current && reduced) slider.current.setTransition(0) }, [reduced])
   return <section className="snapshot" data-scroll-enter>
-    <header className="section-title"><h2><TrendingUp />Последние 7 дней</h2><div className="slider-arrows">
+    <header className="section-title"><h2><TrendingUp />{uiText('Последние 7 дней')}</h2><div className="slider-arrows">
       <Button variant="outline" size="icon" aria-label="Предыдущие показатели" disabled={edges[0]} onClick={() => slider.current?.slidePrev()}><ArrowLeft /></Button>
       <Button variant="outline" size="icon" aria-label="Следующие показатели" disabled={edges[1]} onClick={() => slider.current?.slideNext()}><ArrowRight /></Button>
     </div></header>
@@ -151,7 +152,7 @@ function Snapshot({ state, selected, go, reduced }: { state: State; selected: st
       onSwiper={(instance) => { slider.current = instance; sync(instance) }} onSlideChange={sync} onResize={(instance) => requestAnimationFrame(() => { if (!instance.destroyed) sync(instance) })}>
       {cards.map((item) => <SwiperSlide key={item.title}><Card className="panel metric-card">
         <CardHeader><CardTitle>{item.title}</CardTitle><Button size="icon" variant="ghost" aria-label={`Открыть: ${item.title}`} onClick={() => go(item.page)}><ArrowUpRight /></Button></CardHeader>
-        <CardContent><strong>{item.value}</strong><small>{item.detail}</small></CardContent>
+        <CardContent><strong>{uiText(String(item.value))}</strong><small>{uiText(item.detail)}</small></CardContent>
       </Card></SwiperSlide>)}
     </Swiper>
   </section>

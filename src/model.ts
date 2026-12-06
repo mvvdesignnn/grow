@@ -8,7 +8,7 @@ const nullableNumber = z.number().nonnegative().nullable()
 const uuidObject = { id, title: short }
 const check = z.enum(['full', 'minimum'])
 
-export const moduleKeys = ['trackers', 'training', 'food', 'goals', 'journal', 'board', 'reviews', 'insights'] as const
+export const moduleKeys = ['trackers', 'training', 'food', 'money', 'goals', 'journal', 'board', 'reviews', 'insights'] as const
 export type ModuleKey = (typeof moduleKeys)[number]
 
 const daySchema = z.object({
@@ -27,6 +27,15 @@ const mealSchema = z.object({
   ...uuidObject, date, kind: z.enum(['Завтрак', 'Обед', 'Ужин', 'Перекус']),
   calories: nullableNumber, protein: nullableNumber, fat: nullableNumber, carbs: nullableNumber,
 })
+const moneyAmount = z.number().int().min(1).max(9_999_999_999)
+const moneyCategory = z.string().trim().min(1).max(80)
+const moneyEntrySchema = z.object({
+  id, date, kind: z.enum(['income', 'expense']), amount: moneyAmount, category: moneyCategory, note: short,
+})
+const moneyLimitSchema = z.object({
+  month: date.refine((value) => value.endsWith('-01')), category: moneyCategory, amount: moneyAmount,
+})
+export const isMoneyAmount = (value: number) => moneyAmount.safeParse(value).success
 const goalSchema = z.object({
   ...uuidObject, detail: long, due: date.nullable(), done: z.boolean(),
   steps: z.array(z.object({ ...uuidObject, done: z.boolean() })),
@@ -49,6 +58,8 @@ export const stateSchema = z.object({
   focus: z.record(date, short),
   workouts: z.array(workoutSchema),
   meals: z.array(mealSchema),
+  money: z.array(moneyEntrySchema).default([]),
+  moneyLimits: z.array(moneyLimitSchema).default([]),
   goals: z.array(goalSchema),
   journal: z.array(entrySchema),
   board: z.array(boardSchema),
@@ -61,6 +72,9 @@ export type Habit = z.infer<typeof habitSchema>
 export type Exercise = z.infer<typeof exerciseSchema>
 export type Workout = z.infer<typeof workoutSchema>
 export type Meal = z.infer<typeof mealSchema>
+export type MoneyEntry = z.infer<typeof moneyEntrySchema>
+export type MoneyKind = MoneyEntry['kind']
+export type MoneyLimit = z.infer<typeof moneyLimitSchema>
 export type Goal = z.infer<typeof goalSchema>
 export type Entry = z.infer<typeof entrySchema>
 export type BoardCard = z.infer<typeof boardSchema>
@@ -71,7 +85,7 @@ export type Update = (edit: (state: State) => State) => void
 export function newState(): State {
   return {
     version: 1, theme: 'light', start: null, cycleTitle: '', hidden: [],
-    days: {}, habits: [], focus: {}, workouts: [], meals: [], goals: [], journal: [], board: [], reviews: {},
+    days: {}, habits: [], focus: {}, workouts: [], meals: [], money: [], moneyLimits: [], goals: [], journal: [], board: [], reviews: {},
   }
 }
 
@@ -80,7 +94,7 @@ export const day = (state: State, key: string) => state.days[key] ?? emptyDay
 export const newId = () => crypto.randomUUID()
 
 export function dayKey(value = new Date()): string {
-  const y = value.getFullYear()
+  const y = String(value.getFullYear()).padStart(4, '0')
   const m = String(value.getMonth() + 1).padStart(2, '0')
   const d = String(value.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
@@ -122,6 +136,17 @@ export function setHabitStatus(current: Day, habitId: string, status: Status | n
   if (status) habits[habitId] = status
   else delete habits[habitId]
   return { ...current, habits }
+}
+
+export function removeArchivedHabit(state: State, habitId: string): State {
+  if (!state.habits.some((habit) => habit.id === habitId && habit.archived !== null)) return state
+
+  const days = Object.fromEntries(Object.entries(state.days).map(([key, item]) => [
+    key,
+    Object.hasOwn(item.habits, habitId) ? setHabitStatus(item, habitId, null) : item,
+  ]))
+
+  return { ...state, habits: state.habits.filter((habit) => habit.id !== habitId), days }
 }
 
 export function cycleDay(state: State, key: string) {
@@ -194,6 +219,19 @@ export function demoState(today: string): State {
   }
   state.workouts = [{ id: 'sample-workout', title: 'Тренировка A', date: shift(today, -2), notes: '', exercises: [{ name: 'Приседания', sets: 3, reps: 8, weight: 40 }] }]
   state.meals = [{ id: 'sample-meal', title: 'Овсянка с ягодами', date: today, kind: 'Завтрак', calories: 390, protein: 16, fat: 10, carbs: 58 }]
+  const month = monthStart(today)
+  const previousMonth = shiftMonth(month, -1)
+  state.money = [
+    { id: 'sample-income', kind: 'income', amount: 8_500_000, date: month, category: 'Зарплата', note: '' },
+    { id: 'sample-groceries', kind: 'expense', amount: 147_400, date: today, category: 'Продукты', note: '' },
+    { id: 'sample-cafe', kind: 'expense', amount: 465_000, date: today, category: 'Кафе и доставка', note: '' },
+    { id: 'sample-cafe-previous', kind: 'expense', amount: 325_000, date: previousMonth, category: 'Кафе и доставка', note: '' },
+    { id: 'sample-travel', kind: 'expense', amount: 232_100, date: today, category: 'Транспорт', note: '' },
+  ]
+  state.moneyLimits = [
+    { month, category: 'Кафе и доставка', amount: 500_000 },
+    { month, category: 'Продукты', amount: 1_500_000 },
+  ]
   state.goals = [{ id: 'sample-goal', title: 'Обновить портфолио', detail: 'Добавить три свежих проекта', due: shift(today, 30), done: false, steps: [{ id: 'step-1', title: 'Выбрать проекты', done: true }, { id: 'step-2', title: 'Собрать первый кейс', done: false }] }]
   state.journal = [{ id: 'sample-entry', title: 'Выспался и начал сразу', date: shift(today, -1), text: 'Утро без уведомлений помогло быстрее включиться в работу' }]
   state.board = [{ id: 'sample-board', title: 'Два дня на природе', text: 'Выбраться за город и провести выходные без ноутбука', tone: 'blue', image: null }]

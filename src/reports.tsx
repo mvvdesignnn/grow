@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowRight, BarChart3, CalendarDays, Moon, Target, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { uiText } from '@/lib/typography'
 import { EmptyState, Form, Panel, readText, ScreenTitle, SuccessStatus, TextField } from './common'
 import { average, countDays, dateLabel, day, daysFrom, difference, habitStats, monthLabel, monthStart, numberLabel, shift, shiftMonth, weekStart, type State } from './model'
 import type { PageProps } from './today'
@@ -12,7 +13,7 @@ function Summary({ state, keys }: { state: State; keys: string[] }) {
   const sleep = average(keys.map((key) => day(state, key).sleep))
   const workouts = state.workouts.filter((item) => keys.includes(item.date)).length
   return <div className="stat-grid">
-    <Panel title="Главное дело"><p className="big-value">{marked}<small> / {keys.length} дней</small></p></Panel>
+    <Panel title="Главное дело"><p className="big-value">{marked}<small>{uiText(` / ${keys.length} дней`)}</small></p></Panel>
     <Panel title="Привычки"><p className="big-value">{habits.percent === null ? '—' : `${habits.percent}%`}</p></Panel>
     <Panel title="Сон"><p className="big-value">{sleep === null ? '—' : <>{numberLabel(sleep)} <small>ч</small></>}</p></Panel>
     <Panel title="Тренировки"><p className="big-value">{workouts}</p></Panel>
@@ -36,7 +37,7 @@ export function Reviews({ state, update, today }: PageProps) {
         <TabsList><TabsTrigger value="week">Неделя</TabsTrigger><TabsTrigger value="month">Месяц</TabsTrigger></TabsList>
       </Tabs>
       <div className="date-control"><Button variant="ghost" size="icon" aria-label="Предыдущий период" onClick={() => { setOffset(offset - 1); setSaved('') }}><ArrowLeft /></Button>
-        <span>{period === 'week' ? `${dateLabel(from)} — ${dateLabel(to)}` : monthLabel(from)}</span>
+        <span>{uiText(period === 'week' ? `${dateLabel(from)} — ${dateLabel(to)}` : monthLabel(from))}</span>
         <Button variant="ghost" size="icon" aria-label="Следующий период" disabled={offset >= 0} onClick={() => { setOffset(offset + 1); setSaved('') }}><ArrowRight /></Button></div>
     </div>
     <Summary state={state} keys={keys} />
@@ -80,17 +81,17 @@ export function Insights({ state, today }: PageProps) {
   return <>
     <ScreenTitle title="Аналитика" description={`Период · ${countDays(keys.length)}`} />
     <Summary state={state} keys={keys} />
-    <Panel title={<><BarChart3 />Ритм последних {recent.length} дней</>} description="Отметки выполнения главного дела">
+    <Panel title={<><BarChart3 />{uiText(`Ритм последних ${recent.length} дней`)}</>} description="Отметки выполнения главного дела">
       <div className="activity-strip">{recent.map((key) => { const status = day(state, key).done; return <div key={key} title={dateLabel(key)}><i className={status ?? ''} /><span>{Number(key.slice(-2))}</span></div> })}</div>
-      <div className="habit-legend"><span><i className="legend-full" />Выполнено</span><span><i className="legend-min" />Минимум</span><span><i />Без отметки</span></div>
+      <div className="habit-legend"><span><i className="legend-full" />Выполнено</span><span><i className="legend-min" />Минимум</span><span><i />{uiText('Без отметки')}</span></div>
     </Panel>
     <section data-scroll-enter className="report-insights">
-      <header className="section-title"><h2><TrendingUp />Что совпадает с продуктивными днями</h2></header>
-      <div className="two-columns">{comparisons.map(({ title, icon: Icon, groups }) => <Panel key={title} title={<><Icon />{title}</>} description="Доля дней с выполненным главным делом">
+      <header className="section-title"><h2><TrendingUp />{uiText('Что совпадает с продуктивными днями')}</h2></header>
+      <div className="two-columns">{comparisons.map(({ title, icon: Icon, groups }) => <Panel key={title} title={<><Icon />{uiText(title)}</>} description="Доля дней с выполненным главным делом">
         {!groups.every(({ days }) => days.length >= 3) ? <EmptyState compact title="Пока мало данных" description="Для сравнения нужно по три дня с запланированным главным делом в каждой группе" /> :
           <div className="comparison">{groups.map(({ label, days }) => {
             const percent = Math.round(days.filter((key) => day(state, key).done).length / days.length * 100)
-            return <div key={label}><div><span>{label} · {countDays(days.length)}</span><strong>{percent}%</strong></div><div className="comparison-bar"><i style={{ transform: `scaleX(${percent / 100})` }} /></div></div>
+            return <div key={label}><div><span>{uiText(`${label} · ${countDays(days.length)}`)}</span><strong>{percent}%</strong></div><div className="comparison-bar"><i style={{ transform: `scaleX(${percent / 100})` }} /></div></div>
           })}</div>}
       </Panel>)}</div>
     </section>
